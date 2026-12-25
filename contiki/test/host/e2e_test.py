@@ -21,7 +21,14 @@ src/edhoc_subset.py + src/beacon.py:
      the next beacon; the new epoch's MSG_1 is accepted
   S5 junk input (bad prefix, bad hex, short / odd-length beacon, over-long
      lines) is ignored; no MSG_1 without a beacon; the device still works afterwards
-Prints verdicts only.
+  S6 in-epoch replay of the firmware's own MSG_1 after a completed session:
+     RETRANSMISSION with the stored MSG_2, MAX_RESENDS times, then
+     REPLAY_DETECTED; one acceptance throughout, no new key
+  S7 same nonce_d, one signature bit flipped: REPLAY_DETECTED at the
+     read-only lookup (a bad signature can never reach record())
+  S8 replay after the epoch rolls: empty sheet, signature fails against the
+     new beacon: SIGNATURE_INVALID, nothing accepted
+Prints verdicts only (and, if S6-S8 fail, the reason codes observed).
 """
 import hashlib, os, queue, re, secrets, shutil, subprocess, sys, tempfile, threading, time
 from datetime import datetime, timezone
@@ -33,7 +40,8 @@ CNG = Path(sys.argv[1] if len(sys.argv) > 1 else REPO.parent / "contiki-ng").res
 sys.path.insert(0, str(REPO))
 
 import cbor2                                                                   # noqa: E402
-from src.beacon import Beacon, EpochState                                      # noqa: E402
+from src.beacon import MAX_RESENDS, Beacon, EpochState                                      # noqa: E402
+from src.cbor_codec import KEY_NONCE_D, KEY_SIGNATURE                       # noqa: E402
 from src.cert_info import encode_cert_info                                     # noqa: E402
 from src.ecqv_core import (device_derive_private_key, device_generate_contribution,  # noqa: E402
                            issuer_generate_cert, issuer_generate_keypair, point_to_compressed)
@@ -194,7 +202,8 @@ def main() -> int:
             r2 = gateway_process_msg1_build_msg2(keystore, again, epoch_state=gw)
             ok = (r2.reason is AuthFailureReason.RETRANSMISSION and r2.msg2_bytes == first.msg2_bytes
                   and gw.occupancy == 1)
-            dev.send("MSG2:" + r2.msg2_bytes.hex())
+            if r2.msg2_bytes is not None:                    # a failed result has no MSG_2
+                dev.send("MSG2:" + r2.msg2_bytes.hex())
             ok = ok and dev.wait_for(r"^KCV:", 10) == f"KCV:{kcv(first.session_key)}"
         finish(dev, "S2 lost MSG_2: same MSG_1 resent after 2-3 s, RETRANSMISSION, same key",
                ok, first.session_key if first else None)
@@ -250,9 +259,77 @@ def main() -> int:
         finish(dev, "S5 junk lines ignored, nothing signed without a beacon, then normal",
                ok, res.session_key if res else None)
 
+        # ---- S6-S8: an attacker replays the firmware's own MSG_1 ----
+        # Each starts from a genuine, completed session (real firmware MSG_1,
+        # MSG_2 delivered, KCV matches). Then the attacker resends bytes.
+        def completed_session():
+            gw, clock = gateway(); dev = Device(exe)
+            dev.send(beacon_line(gw.current_beacon()))
+            m1 = msg1_of(dev.wait_for(r"^MSG1:", 10))
+            res = gateway_process_msg1_build_msg2(keystore, m1, epoch_state=gw) if m1 else None
+            ok = bool(res and res.success)
+            if ok:
+                dev.send("MSG2:" + res.msg2_bytes.hex())
+                ok = dev.wait_for(r"^KCV:", 10) == f"KCV:{kcv(res.session_key)}"
+            return gw, clock, dev, m1, res, ok
+
+        def no_acceptance(rp, occupancy, gw):
+            """Not a success, no key derived, sheet unchanged."""
+            return (not rp.success) and rp.session_key is None and gw.occupancy == occupancy
+
+        # ---- S6 in-epoch replay: T2 resends up to the cap, then refused ----
+        gw, _, dev, m1, res, ok = completed_session()
+        seq = []
+        if ok:
+            for _ in range(MAX_RESENDS + 1):
+                rp = gateway_process_msg1_build_msg2(keystore, m1, epoch_state=gw)
+                seq.append(rp.reason)
+                ok = ok and no_acceptance(rp, 1, gw)
+                if rp.reason is AuthFailureReason.RETRANSMISSION:
+                    ok = ok and rp.msg2_bytes == res.msg2_bytes
+            ok = ok and seq == ([AuthFailureReason.RETRANSMISSION] * MAX_RESENDS
+                                + [AuthFailureReason.REPLAY_DETECTED])
+        if not ok:
+            print("    S6 reasons:", [s.name if s else None for s in seq])
+        finish(dev, f"S6 in-epoch replay: RETRANSMISSION x{MAX_RESENDS} (stored MSG_2), "
+                    "then REPLAY_DETECTED; one acceptance, no new key",
+               ok, res.session_key if res else None)
+
+        # ---- S7 same nonce_d, different bytes: caught before any signature check ----
+        gw, _, dev, m1, res, ok = completed_session()
+        rp = None
+        if ok:
+            fields = cbor2.loads(m1)
+            sig = bytearray(fields[KEY_SIGNATURE]); sig[0] ^= 0x01
+            fields[KEY_SIGNATURE] = bytes(sig)
+            forged = cbor2.dumps(fields)
+            ok = forged != m1 and fields[KEY_NONCE_D] == cbor2.loads(m1)[KEY_NONCE_D]
+            rp = gateway_process_msg1_build_msg2(keystore, forged, epoch_state=gw)
+            # A flipped signature can never pass verification, so it can never
+            # reach record(). REPLAY_DETECTED therefore comes from the lookup.
+            ok = ok and rp.reason is AuthFailureReason.REPLAY_DETECTED and no_acceptance(rp, 1, gw)
+        if not ok and rp is not None:
+            print("    S7 reason:", rp.reason)
+        finish(dev, "S7 same nonce_d, one signature bit flipped: REPLAY_DETECTED "
+                    "before the signature check; no new acceptance",
+               ok, res.session_key if res else None)
+
+        # ---- S8 cross-epoch replay: new epoch, empty sheet, signature fails ----
+        gw, clock, dev, m1, res, ok = completed_session()
+        rp = None
+        if ok:
+            clock.advance(EPOCH_S)
+            rp = gateway_process_msg1_build_msg2(keystore, m1, epoch_state=gw)
+            ok = rp.reason is AuthFailureReason.SIGNATURE_INVALID and no_acceptance(rp, 0, gw)
+        if not ok and rp is not None:
+            print("    S8 reason:", rp.reason)
+        finish(dev, "S8 replay after the epoch rolls: SIGNATURE_INVALID against the "
+                    "new beacon; nothing accepted",
+               ok, res.session_key if res else None)
+
         for label, ok in results.items():
             print(f"  [{'ok ' if ok else 'BAD'}] {label}")
-        good = len(results) == 5 and all(results.values())
+        good = len(results) == 8 and all(results.values())
         print("device firmware (native) <-> real gateway, ASan/UBSan clean:",
               "ALL PASS" if good else "FAILURES")
         return 0 if good else 1
