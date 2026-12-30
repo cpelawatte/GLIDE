@@ -1,0 +1,32 @@
+============================================================
+[BRIDGE] GLIDE gateway for Cooja (Fix 2: epoch beacon)
+============================================================
+[BRIDGE] Keystore loaded. Issuer: did:web:127.0.0.1%3A5000
+[BRIDGE] epoch 300 s, beacon every 30 s, sheet for 8 devices
+[BRIDGE] Listening on localhost:60001. Start the Cooja simulation (speed 100%).
+[BRIDGE] Cooja connected from ('127.0.0.1', 51524)
+[MOTE]   [INFO: Main      ] Starting Contiki-NG-release/v5.1-63-gbd08e3273-dirty
+[MOTE]   [INFO: Main      ] - Routing: nullrouting
+[MOTE]   [INFO: Main      ] - Net: sicslowpan
+[MOTE]   [INFO: Main      ] - MAC: CSMA
+[MOTE]   [INFO: Main      ] - 802.15.4 PANID: 0xabcd
+[MOTE]   [INFO: Main      ] - 802.15.4 Default channel: 26
+[MOTE]   [INFO: Main      ] Node ID: 1
+[MOTE]   [INFO: Main      ] Link-layer address: 0001.0001.0001.0001
+[MOTE]   [INFO: Main      ] Tentative link-local IPv6 address: fe80::201:1:1:1
+[MOTE]   [INFO: DeviceAuth] GLIDE device up: epoch 300 s, beacon repeat 30 s; waiting for a beacon
+[MOTE]   [INFO: DeviceAuth] beacon adopted (epoch 1)
+[MOTE]   [INFO: DeviceAuth] [AUTH] MSG_1 built: 174 bytes, 0 rtimer ticks
+[MOTE]   MSG1:a700020105034acf33b3836ac9a224223804582102ad809ff2f7a9d7044823af2b7411e44f11763277b412af4e3c1a0a19fe861ce20758401c39e9431bc11e52b7ef65e4d8e9bb35757467ce270c9df74e39360975429dccee49ae5f7230ae5cbe38dcedb61328da18289b17d906b3a0a474d4cad0e40f2008582103c9688cef9780d4eaf180a617e47398c74408777ba0029e0c4dc87cde62958eed0950761d0aea8945d54d586d9093c409f218
+[BRIDGE] MSG_1 (174 B) accepted. Device: did:key:zDnaeoDiFK5qEVwjsY1gQ9DaQChE4ozDduLH8TXuYfvR5oBz3
+[BRIDGE] MSG_2 built: 126 B; gateway KCV b110d71e
+[MOTE]   [INFO: DeviceAuth] [AUTH] MSG_2 OK. Session key derived. 0 ticks
+[MOTE]   [INFO: DeviceAuth] === Authentication Successful ===
+[MOTE]   KCV:b110d71e
+[BRIDGE] key check value: mote b110d71e, gateway b110d71e -> MATCH
+[MOTE]   [INFO: DeviceAuth] CPU ticks: 0
+[MOTE]   [INFO: DeviceAuth] === Done ===
+[BRIDGE] mote disconnected
+
+[BRIDGE] accepted 1, retransmissions 0, refused 0, MSG_2 deliberately dropped 0
+[BRIDGE] key check: MATCH

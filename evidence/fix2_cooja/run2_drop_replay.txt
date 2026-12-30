@@ -1,0 +1,40 @@
+============================================================
+[BRIDGE] GLIDE gateway for Cooja (Fix 2: epoch beacon)
+============================================================
+[BRIDGE] Keystore loaded. Issuer: did:web:127.0.0.1%3A5000
+[BRIDGE] epoch 300 s, beacon every 30 s, sheet for 8 devices
+[BRIDGE] Listening on localhost:60001. Start the Cooja simulation (speed 100%).
+[BRIDGE] Cooja connected from ('127.0.0.1', 47408)
+[MOTE]   [INFO: Main      ] Starting Contiki-NG-release/v5.1-63-gbd08e3273-dirty
+[MOTE]   [INFO: Main      ] - Routing: nullrouting
+[MOTE]   [INFO: Main      ] - Net: sicslowpan
+[MOTE]   [INFO: Main      ] - MAC: CSMA
+[MOTE]   [INFO: Main      ] - 802.15.4 PANID: 0xabcd
+[MOTE]   [INFO: Main      ] - 802.15.4 Default channel: 26
+[MOTE]   [INFO: Main      ] Node ID: 1
+[MOTE]   [INFO: Main      ] Link-layer address: 0001.0001.0001.0001
+[MOTE]   [INFO: Main      ] Tentative link-local IPv6 address: fe80::201:1:1:1
+[MOTE]   [INFO: DeviceAuth] GLIDE device up: epoch 300 s, beacon repeat 30 s; waiting for a beacon
+[MOTE]   [INFO: DeviceAuth] beacon adopted (epoch 0)
+[MOTE]   [INFO: DeviceAuth] [AUTH] MSG_1 built: 174 bytes, 0 rtimer ticks
+[MOTE]   MSG1:a700020105034acf33b3836ac9a224223804582102ad809ff2f7a9d7044823af2b7411e44f11763277b412af4e3c1a0a19fe861ce20758400af096868566506f4197e081caeec0724fcc094b7227ea2298ab46478ac48f811be4a163bbcb2790359543fdda52bc198b9d78b656dad9c022cd8c539dc6e3af0858210393b6f7519e9496df40acfc884f638c91783d6d322eb114b2efc671375b2d544c095098cabbd918522b1e94e17dd1ad5f001a
+[BRIDGE] MSG_1 (174 B) accepted. Device: did:key:zDnaeoDiFK5qEVwjsY1gQ9DaQChE4ozDduLH8TXuYfvR5oBz3
+[BRIDGE] MSG_2 built: 126 B; gateway KCV 13e30448
+[BRIDGE] (demo) MSG_2 deliberately NOT sent: the mote must resend MSG_1
+[MOTE]   [INFO: DeviceAuth] no MSG_2 yet: resending the same MSG_1 (1/4)
+[MOTE]   MSG1:a700020105034acf33b3836ac9a224223804582102ad809ff2f7a9d7044823af2b7411e44f11763277b412af4e3c1a0a19fe861ce20758400af096868566506f4197e081caeec0724fcc094b7227ea2298ab46478ac48f811be4a163bbcb2790359543fdda52bc198b9d78b656dad9c022cd8c539dc6e3af0858210393b6f7519e9496df40acfc884f638c91783d6d322eb114b2efc671375b2d544c095098cabbd918522b1e94e17dd1ad5f001a
+[BRIDGE] identical MSG_1 again: stored MSG_2 resent (T2, no new acceptance)
+[MOTE]   [INFO: DeviceAuth] [AUTH] MSG_2 OK. Session key derived. 0 ticks
+[MOTE]   [INFO: DeviceAuth] === Authentication Successful ===
+[MOTE]   KCV:13e30448
+[BRIDGE] key check value: mote 13e30448, gateway 13e30448 -> MATCH
+[REPLAY] replaying the captured MSG_1 in the same epoch ...
+[REPLAY]   -> retransmission; new acceptance: no; sheet entries: 1
+[MOTE]   [INFO: DeviceAuth] CPU ticks: 0
+[MOTE]   [INFO: DeviceAuth] === Done ===
+[MOTE]   [INFO: DeviceAuth] beacon adopted (epoch 1)
+[REPLAY] same MSG_1 after the epoch rolled -> signature_invalid; new acceptance: no
+[MOTE]   [INFO: DeviceAuth] beacon adopted (epoch 2)
+
+[BRIDGE] accepted 1, retransmissions 1, refused 0, MSG_2 deliberately dropped 1
+[BRIDGE] key check: MATCH
