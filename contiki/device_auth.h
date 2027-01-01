@@ -49,6 +49,7 @@
  *   Must NOT be transmitted.
  *
  *   e_d        ephemeral private key, needed for ECDH when MSG_2 arrives.
+ *              The whole state is wiped once the session key is derived.
  *   msg1_hash  SHA-256 state after absorbing the MSG_1 bytes. Both hashes the
  *              device needs later -- the MSG_2 signature check over
  *              MSG_1 || E_g || nonce_g, and the transcript MSG_1 || MSG_2 --

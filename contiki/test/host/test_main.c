@@ -31,5 +31,7 @@ int main(int argc,char**argv){
   }
   while(fgets(line,sizeof line,stdin)){ size_t L=strlen(line); while(L&&(line[L-1]=='\n'||line[L-1]=='\r'))line[--L]=0;
     int k=unhex(line,m2,sizeof m2); if(k<0){ printf("ERR2 bad-hex\n"); fflush(stdout); continue; }
-    int r=device_auth_process_msg2(&st,m2,(size_t)k,key); if(r==0)hex("KEY",key,16); else {printf("ERR2 %d\n",r);fflush(stdout);} }
+    int r=device_auth_process_msg2(&st,m2,(size_t)k,key); int left=0; for(size_t i=0;i<sizeof st;i++) left|=((const uint8_t*)&st)[i];
+    if(r==0&&left){ printf("ERR2 state-not-wiped\n"); fflush(stdout); }
+    else if(r==0)hex("KEY",key,16); else {printf("ERR2 %d\n",r);fflush(stdout);} }
   return 0; }

@@ -184,14 +184,17 @@ def main() -> int:
                 if m[9] == fixed:
                     fails.append(f"seed {seed}: fixed nonce pattern")
                 nonces.add(m[9])
-            cases = [msg2_for(m1b), msg2_for(m1b, "flip_sig"), msg2_for(m1b, "drop_nonce")]
+            good = msg2_for(m1b)
+            cases = [msg2_for(m1b, "flip_sig"), msg2_for(m1b, "drop_nonce"), good, good]
             out2 = run("host", seed, "testrng", "".join(c[0].hex() + "\n" for c in cases))
             if out2 is None:
                 fails.append(f"sanitizer error in MSG_2 (seed {seed})"); continue
-            if out2[2] != f"KEY {cases[0][1].hex()}":
-                fails.append(f"seed {seed}: session key != gateway's")
-            if out2[3:5] != ["ERR2 -3", "ERR2 -2"]:
-                fails.append(f"seed {seed}: bad MSG_2 not rejected as expected: {out2[3:5]}")
+            if out2[2:4] != ["ERR2 -3", "ERR2 -2"]:
+                fails.append(f"seed {seed}: bad MSG_2 not rejected as expected: {out2[2:4]}")
+            if out2[4] != f"KEY {good[1].hex()}":
+                fails.append(f"seed {seed}: no gateway key after bad MSG_2s, or state not wiped: {out2[4][:24]}")
+            if out2[5] != "ERR2 -3":
+                fails.append(f"seed {seed}: MSG_2 accepted after the state was wiped")
         if len(nonces) != 40:
             fails.append(f"nonces not all distinct ({len(nonces)}/40)")
 
@@ -210,10 +213,10 @@ def main() -> int:
                 again.reason is AuthFailureReason.RETRANSMISSION
                 and again.msg2_bytes == first.msg2_bytes and state.occupancy == 1)
             if first.success:
-                keys = run("host", 101, "testrng", first.msg2_bytes.hex() + "\n" + again.msg2_bytes.hex() + "\n")
+                keys = [run("host", 101, "testrng", m.hex() + "\n") for m in (first.msg2_bytes, again.msg2_bytes)]
                 want = f"KEY {first.session_key.hex()}"
                 e2e["C device derives the gateway's session key, also from the resent MSG_2"] = (
-                    keys is not None and keys[2:4] == [want, want])
+                    all(k is not None and k[2:3] == [want] for k in keys))
             second = gateway_process_msg1_build_msg2(keystore, m1a, epoch_state=state)
             third_out = run("host", 102, "testrng")
             third = gateway_process_msg1_build_msg2(keystore, msg1s(third_out)[1], epoch_state=state) \
@@ -251,7 +254,7 @@ def main() -> int:
             if not ok:
                 fails.append(label)
         print(f"\nC MSG_1 size: {sorted(sizes)} B (protocol version 2, beacon signed, not sent)")
-        print("20 runs x 2 MSG_1 + 3 MSG_2 cases + real-gateway run: signature valid and deterministic,")
+        print("20 runs x 2 MSG_1 + 4 MSG_2 cases + real-gateway run: signature valid and deterministic,")
         print("nonce fresh, session key == gateway, bad MSG_2 rejected, ASan/UBSan clean:",
               "ALL PASS" if not fails else f"{len(fails)} FAILURE(S)")
         for f in fails[:10]:

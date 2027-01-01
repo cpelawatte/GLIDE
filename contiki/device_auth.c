@@ -301,6 +301,17 @@ int device_auth_build_msg1(device_auth_state_t *state,
     return (int)msg1_len;
 }
 
+/* Erase a secret. volatile: a plain memset() of memory that is never read
+ * again may be removed by the compiler. */
+static void wipe(void *p, size_t len)
+{
+    volatile uint8_t *b = p;
+
+    while(len--) {
+        *b++ = 0;
+    }
+}
+
 /* ---------------------------------------------------------------------------
  * device_auth_process_msg2
  *
@@ -408,6 +419,12 @@ int device_auth_process_msg2(device_auth_state_t *state,
         HKDF_INFO,     sizeof(HKDF_INFO) - 1,
         session_key,   AUTH_SESSION_KEY_LEN
     );
+    wipe(shared_secret, sizeof(shared_secret));
+    if(ret == 0) {
+        /* Forward secrecy: e_d has done its job. Only on success: a forged
+         * MSG_2 must not cost us the state the genuine one needs. */
+        wipe(state, sizeof(*state));
+    }
 
     ENERGEST_OFF(ENERGEST_TYPE_CPU);
     t_end = RTIMER_NOW();
